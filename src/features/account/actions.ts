@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { safePath } from "@/lib/deep-links";
 import { serverSupabase } from "@/lib/supabase/server";
 import { messageFor, MIN_PASSWORD_LENGTH, type FormState } from "./messages";
 import { MAX_NICKNAME_LENGTH, MAX_NICKNAMES, parseNicknames } from "./nicknames";
@@ -14,7 +15,7 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.signInWithPassword({ email: text(form, "email"), password: secret(form, "password") });
   if (error) return { error: messageFor(error) };
-  redirect("/");
+  redirect(safePath(text(form, "next")));
 }
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {

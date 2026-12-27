@@ -1,7 +1,7 @@
 "use client";
 
-import { addDays, startOfDay, subMinutes } from "date-fns";
-import { Bell, CalendarHeart, CheckSquare, Heart, Plus } from "lucide-react";
+import { addDays, startOfDay } from "date-fns";
+import { CalendarHeart, CheckSquare, Heart, Plus } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { usePlanner } from "@/components/shell/planner-provider";
@@ -10,14 +10,20 @@ import { nicknameOfTheDay } from "@/features/account/nicknames";
 import { suggestedStart } from "@/features/calendar/day-page";
 import { PrivacyMark, useEventLook } from "@/features/calendar/event-look";
 import { useEvents, useOccurrences } from "@/features/calendar/events-provider";
-import { dayKey, occurrencesOn } from "@/features/calendar/occurrences";
+import { dayKey, fromDayKey, occurrencesOn } from "@/features/calendar/occurrences";
 import type { Occurrence } from "@/features/calendar/types";
+import { ReminderList } from "@/features/reminders/reminder-list";
+import { useReminders } from "@/features/reminders/use-reminders";
+import { useLists } from "@/features/tasks/lists-provider";
+import { TaskRow } from "@/features/tasks/task-row";
+import { matches, sortTasks, stateOf } from "@/features/tasks/tasks";
 import { clockTime, longDate, relativeDay } from "@/lib/dates";
 import { useNow } from "@/lib/use-now";
 import { EMPTY_DAY, type DayOverview, type StickyColor } from "./day-overview";
 import { greetingFor } from "./greeting";
 
 const LOOK_AHEAD = 60;
+const HOME_ITEMS = 4;
 
 const PAPER: Record<StickyColor, string> = {
   butter: "bg-paper-butter",
@@ -48,6 +54,8 @@ function Spread({ now }: { now: Date }) {
       <div className="p-6 lg:p-10">
         <Greeting now={now} />
         <Today plans={occurrencesOn(upcoming, now)} now={now} status={status} />
+        <ToDos now={now} />
+        <DontForget now={now} />
         <ComingUp day={day} upcoming={upcoming} now={now} />
       </div>
       <div className="border-line p-6 max-lg:border-t lg:border-l lg:p-10">
@@ -128,19 +136,41 @@ function Today({ plans, now, status }: { plans: Occurrence[]; now: Date; status:
   );
 }
 
+/** Only what is due by today, late ones first. The rest is on its own page. */
+function ToDos({ now }: { now: Date }) {
+  const { me } = usePlanner();
+  const { tasks } = useLists();
+  const today = dayKey(now);
+  const due = sortTasks(tasks.filter((task) => matches(task, "today", today, me.id) && (task.assignedTo === null || task.assignedTo === me.id)));
+  if (due.length === 0) return null;
+  return (
+    <Block title="Cosas que hacer">
+      <ul className="-mt-2 divide-y divide-line">{due.slice(0, HOME_ITEMS).map((task) => <TaskRow key={task.id} task={task} today={today} />)}</ul>
+      {due.length > HOME_ITEMS && <Link href="/tasks?filter=today" className="flex min-h-11 items-center font-medium text-accent">{due.length - HOME_ITEMS} more</Link>}
+    </Block>
+  );
+}
+
+function DontForget({ now }: { now: Date }) {
+  const items = useReminders(now);
+  if (items.length === 0) return null;
+  return (
+    <Block title="Don't forget">
+      <div className="-mt-2"><ReminderList items={items.slice(0, HOME_ITEMS)} now={now} /></div>
+      {items.length > HOME_ITEMS && <Link href="/reminders" className="flex min-h-11 items-center font-medium text-accent">All reminders</Link>}
+    </Block>
+  );
+}
+
 function ComingUp({ day, upcoming, now }: { day: DayOverview; upcoming: Occurrence[]; now: Date }) {
   const lookOf = useEventLook();
-  const later = upcoming.filter(({ start }) => start >= addDays(startOfDay(now), 1));
-  const plan = later.find(({ event }) => lookOf(event).shared);
-  const reminder = upcoming
-    .flatMap((item) => (item.event.minutesBefore === null ? [] : [{ item, when: subMinutes(item.start, item.event.minutesBefore) }]))
-    .filter(({ when }) => when > now)
-    .sort((a, b) => a.when.getTime() - b.when.getTime())[0];
+  const { tasks } = useLists();
+  const plan = upcoming.find(({ event, start }) => start >= addDays(startOfDay(now), 1) && lookOf(event).shared);
+  const task = sortTasks(tasks).find((item) => stateOf(item, dayKey(now)) === "later");
 
   const items = [
     { icon: Heart, kind: "Our next plan", href: `/calendar?view=day&date=${plan && dayKey(plan.start)}`, item: plan && { title: plan.title, when: plan.start, shared: true } },
-    { icon: CheckSquare, kind: "Next to-do", href: "/tasks", item: day.task },
-    { icon: Bell, kind: "Next reminder", href: `/calendar?view=day&date=${reminder && dayKey(reminder.item.start)}`, item: reminder && { title: reminder.item.title, when: reminder.when, shared: lookOf(reminder.item.event).shared } },
+    { icon: CheckSquare, kind: "Next to-do", href: `/tasks?task=${task?.id}`, item: task && { title: task.title, when: fromDayKey(task.dueOn!), shared: task.shared } },
     { icon: CalendarHeart, kind: "Next important date", href: "/dates", item: day.importantDate },
   ].flatMap(({ item, ...rest }) => (item ? [{ ...rest, item }] : []));
 

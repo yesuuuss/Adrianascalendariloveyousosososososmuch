@@ -1,6 +1,3 @@
-/**
- * PLACEHOLDER. The final name is still open, so it must only be written here:
- * every title, header and page reads it from this constant.
- */
-export const APP_NAME = "Nuestra agenda";
+/** Written only here: every title, header, page and icon label reads it. */
+export const APP_NAME = "Preciosa & the guy";
 export const TIME_ZONE = "America/Guatemala";

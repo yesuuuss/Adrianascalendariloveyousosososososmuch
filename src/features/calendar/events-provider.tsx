@@ -3,14 +3,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePlanner } from "@/components/shell/planner-provider";
 import { demoEvents } from "@/demo/demo-data";
+import { useLiveRefresh } from "@/lib/use-live-refresh";
 import { EventDetails } from "./event-details";
 import { EventForm, type FormTarget } from "./event-form";
 import { firstDay, occurrencesBetween, toStored } from "./occurrences";
 import { addDaysTo, formatRule, parseRule } from "./recurrence";
 import { createMemoryStore, databaseStore } from "./store";
 import type { EventException, EventInput, EventRecord, Occurrence } from "./types";
-
-const REFRESH_EVERY = 30_000;
 
 type Window = { from: Date; to: Date };
 type Notice = { text: string; undo?: () => void };
@@ -95,19 +94,8 @@ export function EventsProvider({ children }: { children: ReactNode }) {
     [load],
   );
 
-  // What the partner adds shows up on its own. Phase 8 makes it instant.
-  useEffect(() => {
-    if (isPreview) return;
-    const refresh = () => document.visibilityState === "visible" && void load();
-    const timer = setInterval(refresh, REFRESH_EVERY);
-    document.addEventListener("visibilitychange", refresh);
-    window.addEventListener("focus", refresh);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener("visibilitychange", refresh);
-      window.removeEventListener("focus", refresh);
-    };
-  }, [isPreview, load]);
+  // What the partner adds shows up on its own.
+  useLiveRefresh(!isPreview, load);
 
   useEffect(() => {
     if (!notice) return;

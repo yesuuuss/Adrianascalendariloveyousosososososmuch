@@ -1,3 +1,4 @@
+import type { NotificationPreferences } from "@/features/notifications/kinds";
 import type { ThemePreference } from "@/features/theme/theme";
 
 export type Person = { id: string; name: string };
@@ -26,6 +27,9 @@ export type PlannerData = {
   /** What I call my partner: edited in settings. */
   nicknamesForPartner: string[];
   theme: ThemePreference;
+  /** Where this person was last seen, for reminders sent by the server. */
+  timeZone: string;
+  notificationPreferences: NotificationPreferences;
   calendars: PlannerCalendar[];
   hiddenCalendarIds: string[];
 };

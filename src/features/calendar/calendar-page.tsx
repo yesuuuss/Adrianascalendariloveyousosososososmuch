@@ -3,6 +3,7 @@
 import { addDays, addMonths, format, startOfDay, startOfWeek } from "date-fns";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/form";
 import { longDate } from "@/lib/dates";
 import { useNow } from "@/lib/use-now";
@@ -13,6 +14,7 @@ import { weekTitle } from "./format";
 import { MonthView, monthGrid } from "./month-view";
 import { dayKey, fromDayKey, occurrencesOn } from "./occurrences";
 import { TimeGrid } from "./time-grid";
+import type { Occurrence } from "./types";
 
 const VIEWS = ["month", "week", "day", "agenda"] as const;
 type View = (typeof VIEWS)[number];
@@ -79,6 +81,7 @@ function Calendar({ now }: { now: Date }) {
         <Button type="button" onClick={() => create(suggestedStart(cursor))} className="gap-2 max-lg:hidden"><Plus size={18} aria-hidden /> New plan</Button>
       </header>
 
+      <LinkedPlan occurrences={useOccurrences(addDays(cursor, -31), addDays(cursor, 32))} day={dayKey(cursor)} />
       {status === "failed" && (
         <p role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-accent-soft px-4 py-2 text-sm font-medium">
           Couldn&apos;t load your plans. Check your connection.
@@ -120,6 +123,24 @@ function Calendar({ now }: { now: Date }) {
       </button>
     </div>
   );
+}
+
+/** A tapped notification opens its plan. */
+function LinkedPlan({ occurrences, day }: { occurrences: Occurrence[]; day: string }) {
+  const params = useSearchParams();
+  const { open, status } = useEvents();
+  const id = params.get("plan");
+  // A moved day of a series keeps its original date in the link.
+  const plan = occurrences.find(({ event, occurrenceOn }) => event.id === id && (occurrenceOn === null || occurrenceOn === day));
+
+  useEffect(() => {
+    if (!plan) return;
+    open(plan);
+    window.history.replaceState(null, "", `/calendar?view=day&date=${dayKey(plan.start)}`);
+  }, [plan, open]);
+
+  if (!id || plan || status !== "ready") return null;
+  return <p role="status" className="mb-4 rounded-xl bg-well px-4 py-3 text-sm">That plan isn&apos;t here anymore, or its calendar is turned off.</p>;
 }
 
 function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: React.ReactNode }) {

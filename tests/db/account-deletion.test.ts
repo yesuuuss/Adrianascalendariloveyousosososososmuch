@@ -34,6 +34,8 @@ beforeEach(async () => {
   await as(LEO, "insert into love_notes (couple_id, recipient_id, body) values ($1, $2, 'Te amo, beautiful')", [COUPLE, ANA]);
   await as(LEO, "insert into menstrual_records (ciphertext) values ('v1.a.b')");
   await as(LEO, "insert into vaults (kdf_salt, kdf_iterations, key_by_passphrase, key_by_recovery_code) values ('s', 600000, 'v1.a.b', 'v1.a.b')");
+  await as(LEO, "select save_push_subscription('https://push.example/leo', 'k', 'a')");
+  await as(LEO, "insert into task_reminders (task_id, remind_at) select id, now() from tasks");
   await as(LEO, "update profiles set partner_nicknames = '{gorgeous}' where id = $1", [LEO]);
 });
 
@@ -57,7 +59,7 @@ describe("when one of the two deletes their account", () => {
       expect(await rows(`select 1 from ${table} where owner_id = '${LEO}' and couple_id is null`), table).toEqual([]);
     }
     expect(await rows("select title from events where title like 'leo%'")).toEqual([]);
-    for (const table of ["menstrual_records", "vaults"]) expect(await rows(`select 1 from ${table}`)).toEqual([]);
+    for (const table of ["menstrual_records", "vaults", "push_subscriptions", "task_reminders"]) expect(await rows(`select 1 from ${table}`)).toEqual([]);
     expect(await rows(`select 1 from user_settings where user_id = '${LEO}'`)).toEqual([]);
     expect(await rows(`select 1 from auth.users where id = '${LEO}'`)).toEqual([]);
     expect(await rows(`select partner_nicknames from profiles where id = '${LEO}'`)).toEqual([{ partner_nicknames: [] }]);

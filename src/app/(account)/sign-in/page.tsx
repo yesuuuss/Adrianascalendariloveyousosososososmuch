@@ -17,11 +17,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 }
 
 async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  const { link, account } = await searchParams;
+  const { link, account, next } = await searchParams;
   return (
     <>
       {account === "deleted" && <p role="status" className="mb-4 rounded-xl bg-well px-3.5 py-2.5 text-sm">Your account was deleted. Cuídate mucho.</p>}
-      <SignInForm linkFailed={link === "invalid"} />
+      <SignInForm linkFailed={link === "invalid"} next={typeof next === "string" ? next : undefined} />
     </>
   );
 }

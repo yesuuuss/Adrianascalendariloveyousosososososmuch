@@ -31,8 +31,8 @@ export const HOME: Section = {
 
 export const SECTIONS: Section[] = [
   { slug: "calendar", label: "Calendar", icon: CalendarDays, description: "Your plans by month, week, day or as a list." },
-  { slug: "tasks", label: "To-dos", icon: CheckSquare, phase: 4, description: "Cosas que hacer: yours, mine and ours." },
-  { slug: "reminders", label: "Reminders", icon: Bell, phase: 4, description: "So nobody forgets the leche." },
+  { slug: "tasks", label: "To-dos", icon: CheckSquare, description: "Cosas que hacer: yours, mine and ours." },
+  { slug: "reminders", label: "Reminders", icon: Bell, description: "So nobody forgets the leche." },
   { slug: "notes", label: "Notes", icon: StickyNote, phase: 5, description: "Notes, your diary and the sticky board." },
   { slug: "us", label: "Us", icon: Heart, phase: 5, description: "Notes para ti, and the ones you leave back." },
   { slug: "dates", label: "Important dates", icon: CalendarHeart, phase: 6, description: "Birthdays, nuestro aniversario, and how long until each one." },

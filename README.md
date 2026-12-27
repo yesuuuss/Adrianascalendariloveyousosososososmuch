@@ -1,8 +1,8 @@
-# Couple planner
+# Preciosa & the guy
 
 A private digital planner for two: calendars, tasks, reminders, notes, important dates, trips and a private menstrual calendar. The interface is English-first with natural Spanglish.
 
-Status: **phase 3 of 10**. Accounts, joining as a couple, the encrypted private space, calendars and events work. To-dos and reminders come next.
+Status: **phase 4 of 10**. Accounts, joining as a couple, the encrypted private space, calendars, to-dos, reminders and in-app notifications work. Phone notifications are built and wait for the published app. Notes come next.
 
 ## Run it
 

@@ -13,13 +13,14 @@ const newPassword = (
     hint={`At least ${MIN_PASSWORD_LENGTH} characters.`} />
 );
 
-export function SignInForm({ linkFailed }: { linkFailed: boolean }) {
+export function SignInForm({ linkFailed, next }: { linkFailed: boolean; next?: string }) {
   const [state, action, pending] = useActionState<FormState, FormData>(signIn, {
     error: linkFailed ? "That link was already used or expired. If you just confirmed your email, try signing in." : undefined,
   });
   return (
     <form action={action} className="space-y-4">
       {email}
+      {next && <input type="hidden" name="next" value={next} />}
       <Field id="password" label="Password" type="password" autoComplete="current-password" required />
       <FormMessage {...state} />
       <Button disabled={pending} className="w-full">Sign in</Button>

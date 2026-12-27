@@ -8,8 +8,9 @@ const MIGRATIONS = join(__dirname, "../../supabase/migrations");
 const SUPABASE_SHIM = `
   create role anon nologin;
   create role authenticated nologin;
+  create role service_role nologin bypassrls;
   create schema auth;
-  grant usage on schema public to anon, authenticated;
+  grant usage on schema public to anon, authenticated, service_role;
   create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
@@ -48,5 +49,13 @@ export async function createDatabase() {
     });
   }
 
-  return { db, as };
+  /** Runs one statement as the background job does, with the secret key. */
+  async function asJob<T = Record<string, unknown>>(sql: string, params: unknown[] = []) {
+    return db.transaction(async (tx) => {
+      await tx.exec("set local role service_role");
+      return tx.query<T>(sql, params);
+    });
+  }
+
+  return { db, as, asJob };
 }

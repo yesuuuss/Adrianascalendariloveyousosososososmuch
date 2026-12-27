@@ -43,9 +43,9 @@ type Draft = {
   until: string;
 };
 
-const timeKey = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+export const timeKey = (date: Date) => `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
 
-function at(day: string, time: string) {
+export function at(day: string, time: string) {
   const [hours, minutes] = time.split(":").map(Number);
   const date = fromDayKey(day);
   date.setHours(hours, minutes);
@@ -181,15 +181,7 @@ export function EventForm({ target, onClose, onSave, onSaveException }: Props) {
         endsAt,
         isAllDay: draft.isAllDay,
         timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-        rule:
-          draft.frequency === "NONE"
-            ? null
-            : formatRule({
-                frequency: draft.frequency,
-                interval: draft.interval,
-                weekdays: draft.frequency === "WEEKLY" ? [...new Set([...draft.weekdays, weekdayOf(draft.startDay)])] : [],
-                until: draft.until || null,
-              }),
+        rule: ruleOf(draft),
         visibility: isMine ? chosen : original.visibility,
         userIds: draft.userIds,
         guests: draft.guests.split(",").map((name) => name.trim()).filter(Boolean),
@@ -281,7 +273,7 @@ export function EventForm({ target, onClose, onSave, onSaveException }: Props) {
                   </div>
                 </fieldset>
                 <Field id="guests" label="Anyone else?" hint="Separate names with commas." value={draft.guests} autoComplete="off" onChange={(event) => set({ guests: event.target.value })} />
-                <Select id="reminder" label="Remind me" hint="Only for you. It shows on your home page; phone notifications are coming later."
+                <Select id="reminder" label="Remind me" hint={draft.isAllDay ? "Only for you. All-day plans count from 9:00 AM." : "Only for you."}
                   value={draft.minutesBefore ?? ""} onChange={(event) => set({ minutesBefore: event.target.value === "" ? null : Number(event.target.value) })}>
                   <option value="">No reminder</option>
                   {REMINDERS.map(({ minutes, label }) => <option key={minutes} value={minutes}>{label}</option>)}
@@ -304,7 +296,20 @@ export function EventForm({ target, onClose, onSave, onSaveException }: Props) {
   );
 }
 
-function Repeat({ draft, set }: { draft: Draft; set: (change: Partial<Draft>) => void }) {
+export type RepeatDraft = Pick<Draft, "startDay" | "frequency" | "interval" | "weekdays" | "until">;
+
+/** The stored rule for what the form says, or null if it does not repeat. */
+export function ruleOf({ frequency, interval, weekdays, startDay, until }: RepeatDraft) {
+  if (frequency === "NONE") return null;
+  return formatRule({
+    frequency,
+    interval,
+    weekdays: frequency === "WEEKLY" ? [...new Set([...weekdays, weekdayOf(startDay)])] : [],
+    until: until || null,
+  });
+}
+
+export function Repeat({ draft, set }: { draft: RepeatDraft; set: (change: Partial<RepeatDraft>) => void }) {
   const unit = FREQUENCIES.find(({ value }) => value === draft.frequency)!.unit;
   const startWeekday = weekdayOf(draft.startDay);
   return (

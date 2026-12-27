@@ -6,6 +6,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button, Field, FormMessage } from "@/components/ui/form";
 import { deleteAccount } from "@/features/account/actions";
 import type { FormState } from "@/features/account/messages";
+import { turnPushOff } from "@/features/notifications/push-client";
 import { useVault } from "@/features/vault/vault-provider";
 
 export function DeleteAccount() {
@@ -23,6 +24,7 @@ function Confirmation({ onClose }: { onClose: () => void }) {
   const { lock } = useVault();
   const [state, action, pending] = useActionState<FormState, FormData>(async (previous, form) => {
     await lock();
+    await turnPushOff().catch(() => undefined);
     return deleteAccount(previous, form);
   }, {});
 

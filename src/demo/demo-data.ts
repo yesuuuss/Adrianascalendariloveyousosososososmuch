@@ -1,7 +1,9 @@
 import { addDays, set, subHours } from "date-fns";
 import type { PlannerData } from "@/features/account/planner-data";
-import { toStored } from "@/features/calendar/occurrences";
+import { dayKey, toStored } from "@/features/calendar/occurrences";
 import type { EventRecord } from "@/features/calendar/types";
+import type { Reminder } from "@/features/reminders/reminders";
+import type { Task } from "@/features/tasks/tasks";
 import type { DayOverview } from "@/features/home/day-overview";
 
 /**
@@ -29,6 +31,8 @@ export const demoPlannerData: PlannerData = {
   nicknamesForMe: [],
   nicknamesForPartner: [],
   theme: "system",
+  timeZone: "America/Guatemala",
+  notificationPreferences: {},
   calendars: [
     calendar("us", "❤️", "Us", "#d4537a", true),
     calendar("work", "💼", "Work", "#4a7bc8", false),
@@ -76,6 +80,53 @@ export function demoEvents(now: Date): EventRecord[] {
   ];
 }
 
+export function demoLists(now: Date): { tasks: Task[]; reminders: Reminder[] } {
+  const at = clock(now);
+  const day = (days: number) => dayKey(at(12, 0, days));
+  const task = (id: string, title: string, more: Partial<Task> = {}): Task => ({
+    id,
+    ownerId: "ana",
+    shared: false,
+    title,
+    notes: "",
+    priority: "normal",
+    category: "",
+    dueOn: null,
+    assignedTo: null,
+    eventId: null,
+    planTitle: null,
+    completedAt: null,
+    completedBy: null,
+    createdAt: at(8, 0, -3).toISOString(),
+    remindAt: null,
+    ...more,
+  });
+  return {
+    tasks: [
+      task("t1", "Book the restaurant", { shared: true, dueOn: day(0), priority: "high", assignedTo: "leo", eventId: "e3", planTitle: "Dinner juntos" }),
+      task("t2", "Comprar entradas", { shared: true, dueOn: day(3) }),
+      task("t3", "Súper: leche, pan, café", { shared: true, completedAt: at(8, 0, 0).toISOString(), completedBy: "leo" }),
+      task("t4", "Return library books", { dueOn: day(-2) }),
+      task("t5", "Wrap the gift", { dueOn: day(1), eventId: "e4", planTitle: "Pick up Leo's gift", remindAt: at(16, 0, 1).toISOString() }),
+    ],
+    reminders: [
+      {
+        id: "r1",
+        ownerId: "leo",
+        shared: true,
+        title: "Water the plantas",
+        description: "",
+        remindAt: at(9, 0, 1).toISOString(),
+        timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+        rule: "FREQ=WEEKLY;INTERVAL=1",
+        priority: "normal",
+        notify: true,
+        calendarId: null,
+      },
+    ],
+  };
+}
+
 export function demoDay(now: Date): DayOverview {
   const at = clock(now);
   return {
@@ -85,7 +136,6 @@ export function demoDay(now: Date): DayOverview {
       { id: "s2", body: "Don't forget our date 😘", color: "sky" },
       { id: "s3", body: "Buy leche", color: "butter" },
     ],
-    task: { title: "Book the restaurant", when: at(12, 0, 1), shared: true },
     importantDate: { title: "Leo's birthday", when: at(0, 0, 12), shared: true },
   };
 }

@@ -7,6 +7,8 @@ import { NameForm } from "@/features/account/account-forms";
 import { saveNicknames, signOut } from "@/features/account/actions";
 import type { FormState } from "@/features/account/messages";
 import { Pairing } from "@/features/account/pairing";
+import { NotificationSettings } from "@/features/notifications/notification-settings";
+import { turnPushOff } from "@/features/notifications/push-client";
 import type { ThemePreference } from "@/features/theme/theme";
 import { useVault } from "@/features/vault/vault-provider";
 import { DeleteAccount } from "./delete-account";
@@ -30,6 +32,9 @@ export function SettingsPage() {
             </Group>
             <Group title="Us" text={!partner ? "Join your account with your partner's." : partner.hasLeft ? `${partner.name} deleted their account.` : `You share this planner with ${partner.name}.`}>
               {!partner ? <Pairing /> : partner.hasLeft ? <p>Everything you two shared is still here.</p> : <Nicknames partnerName={partner.name} />}
+            </Group>
+            <Group title="Notifications" text="Only what's useful. Nada de spam.">
+              <NotificationSettings />
             </Group>
             <Group title="Private space" text="For what nobody else should read. Nadie.">
               <VaultSettings />
@@ -101,6 +106,8 @@ function SignOut() {
     <form
       action={async () => {
         await lock();
+        // The next person on this browser must not get my notifications.
+        await turnPushOff().catch(() => undefined);
         await signOut();
       }}>
       <Button variant="quiet">Sign out</Button>

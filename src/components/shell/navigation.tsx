@@ -4,6 +4,7 @@ import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useRef } from "react";
+import { Bell } from "@/features/notifications/bell";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { APP_NAME } from "@/lib/app-config";
 import { HOME, hrefFor, MOBILE_SECTIONS, MORE_SECTIONS, SECTIONS } from "@/lib/sections";
@@ -14,9 +15,12 @@ export function Sidebar() {
   const pathname = usePathname();
   return (
     <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 flex-col overflow-y-auto py-6 pl-4 lg:flex">
-      <div className="flex items-center justify-between pr-3 pb-4 pl-3">
-        <p className="text-lg font-bold tracking-tight">{APP_NAME}</p>
-        <ThemeToggle />
+      <div className="flex items-start justify-between gap-1 pr-2 pb-4 pl-3">
+        <p className="pt-2 text-lg leading-tight font-bold tracking-tight text-balance">{APP_NAME}</p>
+        <div className="flex shrink-0">
+          <Bell />
+          <ThemeToggle />
+        </div>
       </div>
       <nav aria-label="Main">
         {[HOME, ...SECTIONS].map((section) => {
@@ -47,6 +51,7 @@ export function TopBar() {
     <header className="flex items-center justify-between py-2 pr-2 pl-5 lg:hidden">
       <p className="text-lg font-bold tracking-tight">{APP_NAME}</p>
       <div className="flex">
+        <Bell />
         <ThemeToggle />
         <button type="button" aria-label="More" onClick={() => dialog.current?.showModal()}
           className="grid size-11 place-items-center rounded-full text-ink-soft hover:bg-well">

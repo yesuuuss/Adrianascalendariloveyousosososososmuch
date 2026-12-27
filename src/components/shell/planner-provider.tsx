@@ -29,6 +29,13 @@ export function PlannerProvider({ data, children }: { data: PlannerData; childre
     else applyTheme(storedTheme() ?? "system");
   }, [data.isPreview, data.theme]);
 
+  // Reminders follow the person when they travel.
+  useEffect(() => {
+    const here = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (data.isPreview || here === data.timeZone) return;
+    void browserSupabase().from("user_settings").update({ time_zone: here }).eq("user_id", data.me.id).then();
+  }, [data.isPreview, data.timeZone, data.me.id]);
+
   function setCalendarHidden(id: string, isHidden: boolean) {
     setHidden((current) => {
       const next = new Set(current);

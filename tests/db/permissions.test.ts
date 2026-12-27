@@ -244,7 +244,7 @@ describe("whole database", () => {
 
   it("does not let anyone write their own notifications", async () => {
     await expect(
-      as(ANA, "insert into notifications (recipient_id, kind, title, dedupe_key) values ($1, 'x', 'x', 'x')", [LEO]),
+      as(ANA, "insert into notifications (recipient_id, kind, dedupe_key) values ($1, 'test', 'x')", [LEO]),
     ).rejects.toThrow(/permission denied/);
   });
 });

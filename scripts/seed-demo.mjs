@@ -21,7 +21,7 @@ function check({ data, error }) {
 }
 
 async function createPerson(name) {
-  const client = createClient(url, "local", { auth: { persistSession: false } });
+  const client = createClient(url, "sb_publishable_local-development-key", { auth: { persistSession: false } });
   const email = `${name.toLowerCase()}@example.com`;
   const { user } = check(await client.auth.signUp({ email, password: PASSWORD }));
   check(await client.from("profiles").insert({ id: user.id, display_name: name }).select("id"));
@@ -83,5 +83,22 @@ await plan(b, "work", "Client call", at(2, 11), at(2, 12));
 await plan(a, "us", "Café con mamá", at(2, 11, 30), at(2, 13));
 await plan(a, "trips", "Weekend by the lake", day(6), day(9), { is_all_day: true, location: "Atitlán", people: both });
 await plan(a, "dates", `${b.name}'s birthday`, day(12), day(13), { is_all_day: true, recurrence_rule: "FREQ=YEARLY;INTERVAL=1" });
+
+async function task(person, title, { shared = false, remindAt = null, ...more } = {}) {
+  const values = { id: null, title, notes: "", priority: "normal", category: "", due_on: null, assigned_to: null, event_id: null, ...more };
+  return check(await person.client.rpc("save_task", { p_task: values, p_shared: shared, p_remind_at: remindAt?.toISOString() ?? null }));
+}
+const dueIn = (days) => day(days).toISOString().slice(0, 10);
+const dinner = check(await a.client.from("events").select("id").eq("title", "Dinner juntos").single()).id;
+await task(b, "Book the restaurant", { shared: true, due_on: dueIn(0), priority: "high", assigned_to: a.id, event_id: dinner });
+await task(a, "Comprar entradas", { shared: true, due_on: dueIn(3), assigned_to: b.id });
+await task(a, "Súper: leche, pan, café", { shared: true });
+await task(a, "Return library books", { due_on: dueIn(-2) });
+await task(a, "Wrap the gift", { due_on: dueIn(1), remindAt: at(1, 16) });
+await task(b, "Call the bank", { due_on: dueIn(0) });
+const couple = check(await a.client.from("couple_members").select("couple_id").eq("user_id", a.id).single()).couple_id;
+check(
+  await a.client.from("reminders").insert({ owner_id: a.id, couple_id: couple, title: "Water the plantas", remind_at: at(1, 9).toISOString(), recurrence_rule: "FREQ=WEEKLY;INTERVAL=1" }).select("id"),
+);
 
 console.log(`Ready. Sign in with ${a.email} or ${b.email}, password "${PASSWORD}".`);

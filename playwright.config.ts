@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { JOBS_SECRET, PUSH_KEYS } from "./tests/e2e/keys";
 
 const APP = "http://localhost:3100";
 const DATABASE = "http://127.0.0.1:54399";
@@ -22,7 +23,15 @@ export default defineConfig({
       command: "npx next build && npx next start -p 3100",
       url: `${APP}/sign-in`,
       timeout: 180_000,
-      env: { NEXT_PUBLIC_SUPABASE_URL: DATABASE, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "local" },
+      env: {
+        NEXT_PUBLIC_SUPABASE_URL: DATABASE,
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "sb_publishable_local-development-key",
+        SUPABASE_SECRET_KEY: "sb_secret_local-development-key",
+        JOBS_SECRET,
+        NEXT_PUBLIC_VAPID_PUBLIC_KEY: PUSH_KEYS.publicKey,
+        VAPID_PRIVATE_KEY: PUSH_KEYS.privateKey,
+        VAPID_SUBJECT: "mailto:test@example.com",
+      },
     },
   ],
 });

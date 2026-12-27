@@ -14,6 +14,9 @@ enabled = true
 # Not a secret: it only signs sessions of the local test database.
 jwt_secret = "local-development-only-not-a-secret"
 jwt_expiry = 3600
+# Not secrets either. They only open this local database.
+publishable_key = "sb_publishable_local-development-key"
+secret_key = "sb_secret_local-development-key"
 enable_signup = true
 site_url = "http://localhost:3000"
 additional_redirect_urls = ["http://localhost:3000/auth/callback"]

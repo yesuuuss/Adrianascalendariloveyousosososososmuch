@@ -8,6 +8,8 @@
 | Styles | Tailwind CSS with CSS variables | Light and dark themes from one set of tokens |
 | Data, sign-in, live updates | Supabase (Postgres, Auth, Realtime) | Permissions live in the database, next to the data |
 | Hosting | Vercel | Deploys from this repository |
+| Schedule | pg_cron and pg_net in Supabase | Runs every minute. Vercel's free plan only allows once a day |
+| Push | Web Push with VAPID keys | A standard: no extra service, no account |
 | Tests | Vitest and PGlite; Playwright and Supabase Lite | Permissions run against real Postgres, and two people use the app in a real browser |
 
 ## Data model
@@ -36,9 +38,14 @@ erDiagram
   profiles ||--o{ menstrual_records : "owns, encrypted, never shared"
   couples ||--o| couple_invites : "one active"
   profiles ||--o{ notifications : receives
+  events ||--o{ event_reminders : "one per person"
+  events |o--o{ tasks : "needs"
+  tasks ||--o{ task_reminders : "one per person"
+  profiles ||--o{ push_subscriptions : "one per device"
+  notifications ||--o{ push_deliveries : "one per device"
 ```
 
-`tasks`, `notes`, `sticky_notes`, `important_dates`, `trips` and `reminders` also have an optional `couple_id`, like `calendars`. A reminder stands alone or belongs to one event, task, sticky note or important date. The full schema is in `supabase/migrations`.
+`tasks`, `notes`, `sticky_notes`, `important_dates`, `trips` and `reminders` also have an optional `couple_id`, like `calendars`. A reminder stands alone or belongs to one sticky note or important date. Events and tasks have their own personal reminders. The full schema is in `supabase/migrations`.
 
 ## Private and shared
 
@@ -53,7 +60,8 @@ Special cases:
 - **Diary, menstrual data and sensitive notes** are end-to-end encrypted and can never be shared. See [ENCRYPTION.md](ENCRYPTION.md).
 - **Messages to each other** can be written and deleted by the author. Only the recipient can mark one as read.
 - **Deleting or closing a shared calendar** is refused while it holds events of the partner, because some may be private and invisible to whoever deletes it.
-- **Event reminders** are personal: each person sets their own, also on a shared event.
+- **Reminders of events and to-dos** are personal: each person sets their own, also on a shared one.
+- **A to-do for a plan** can be shared even if the plan is private. The partner sees the to-do, not the plan.
 - **Showing or hiding a calendar** is stored per person and does not affect the partner.
 
 ## Authorization
@@ -77,7 +85,7 @@ Shared content does not depend on both accounts existing. `app.erase_person` run
 
 The person who leaves loses access at once, even with a session still open. Foreign keys refuse to delete a person or a couple that still has shared content, so no shortcut can take it along. The app explains all this and asks for the password first.
 
-`app.erase_abandoned_couples` does the final cleanup after 30 days. **It must run on a schedule, which phase 4 sets up with the other timed jobs.** Until then, it can be run by hand in the SQL editor.
+`app.erase_abandoned_couples` does the final cleanup after 30 days. It runs with the notification job, so it needs the schedule described in [SETUP.md](SETUP.md).
 
 Not decided yet: the partner who stays cannot join somebody new with that account, because the new person would see the old shared content.
 
@@ -97,21 +105,37 @@ Supabase Auth with email, password and cookie sessions, through `@supabase/ssr`.
 
 The repository is public, so names and nicknames are data, never code. Each person writes what they call the other in settings, and the partner's home screen greets them with a different one each day, handwritten because a person wrote it.
 
-## Push notifications (from phase 4)
+## Notifications
 
-- **Delivery:** Web Push with VAPID keys and a service worker, so notifications arrive with the app closed. Each device has its own subscription and can be turned off separately.
-- **Trigger:** what the partner does (a message, a sticky note, an assigned task) sends one right away. A job that runs every minute sends what depends on time (reminders, events, important dates).
-- **Privacy:** the notification says who and what kind, never the content: "💌 {name} left you a note". Tapping it opens that note. Private items only notify their owner.
-- **No spam:** each kind can be turned off, `dedupe_key` stops repeats, and several notes in a row become one notification.
-- **iPhone:** requires adding the app to the Home Screen, so the app will explain how before asking for permission.
+One pipeline for everything, now and in later phases:
 
-## Sync (phase 8, with basic refresh earlier)
+```mermaid
+flowchart LR
+  A[Partner does something] -->|database trigger| N[(notifications)]
+  C[Every minute] --> J[/api/jobs/run/]
+  J -->|reminders, due today| N
+  N --> B[Bell in the app]
+  N -->|trigger, one per device| D[(push_deliveries)]
+  D --> J2[Same job encrypts and sends] --> P[Browser push service] --> S[public/sw.js]
+```
 
-1. A change is saved to Postgres and shown right away on the device that made it.
-2. Supabase Realtime sends it to the other person's open sessions, after checking their permissions.
-3. When a device reconnects or the app returns to the foreground, it loads the data again, so a missed update repairs itself.
+- **Adding a kind** takes one entry in `kinds.ts`, its words and address in `message.ts`, and whatever inserts the row. The bell, push, muting, retries and the tap come with it. Love notes and shared stickies already insert theirs, so phase 5 only adds the screens.
+- **No text is stored.** A notification keeps the id of the item. The title is looked up when it is shown, with the permissions of the reader, so an item that turns private takes its title back.
+- **Lock screen.** Push says what kind it is and who it is from, never the title, unless that person turns titles on.
+- **Once.** `dedupe_key` names the item and the moment. The job can run late, twice or in parallel and announce nothing twice. What is more than an hour late is dropped.
+- **Repetition and time zones** are worked out in `due.ts` with the same code as the calendar. All-day plans count from 9:00 in the person's time zone, which the app updates when they travel.
+- **Devices.** Signing out unlinks the browser. If someone else signs in, it becomes theirs. Expired devices are forgotten.
+- **Tap.** `sw.js` asks an open window to go to the page, or opens one. If the session expired, the address survives signing in.
 
-If both edit the same item, the last save wins. Realtime does not apply row policies to deletions, but those carry only the row ID. Encrypted tables will not be published to Realtime.
+The job is the only code with the secret key, which skips every permission. It only calls the `job_` functions, which check what each person can see. A test compares that check with row level security.
+
+## Sync
+
+Today, every open window loads its data again each 30 seconds and when it regains focus. All of that goes through one hook, `src/lib/use-live-refresh.ts`.
+
+Phase 8 makes it instant by changing only that hook. Supabase Realtime will send "something changed", without content, on a private channel per person, and each feature will load again as it does now. No content travels through a second set of permissions, deletions need no special case, and a missed message repairs itself.
+
+If both edit the same item, the last save wins. Encrypted tables send no signal.
 
 ## Time and repetition
 
@@ -125,7 +149,6 @@ If both edit the same item, the last save wins. Realtime does not apply row poli
 - `EventsProvider` holds the loaded events for the whole app and the dialogs to see and edit them. Each view asks for its range.
 - Saving goes through one database function, `save_event`, which writes the event, its people and the reminder together or not at all. It runs with the permissions of the person.
 - Moves appear at once and return to their place if saving fails. Dragging one day of a series changes only that day.
-- Until phase 8, other devices see changes within 30 seconds, or when the window regains focus.
 - Shared events are filled with their color and carry the two circles. Private ones are a dashed outline with a lock.
 
 ## Menstrual calendar (phase 7)

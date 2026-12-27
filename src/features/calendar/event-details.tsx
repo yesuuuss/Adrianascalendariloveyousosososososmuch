@@ -6,6 +6,7 @@ import { usePlanner } from "@/components/shell/planner-provider";
 import { Dialog } from "@/components/ui/dialog";
 import { Button, FormMessage } from "@/components/ui/form";
 import { SharingMark } from "@/components/ui/sharing-mark";
+import { EventTasks } from "@/features/tasks/event-tasks";
 import { longDate } from "@/lib/dates";
 import type { FormTarget } from "./event-form";
 import type { DeleteScope } from "./events-provider";
@@ -65,6 +66,8 @@ export function EventDetails({ occurrence, onClose, onEdit, onDelete }: Props) {
           {event.createdBy !== me.id && `, added by ${nameOf(event.createdBy)}`}
         </span>
       </p>
+
+      {step === "view" && <EventTasks eventId={event.id} shared={shared && partner !== null} onLeave={onClose} />}
 
       <div className="mt-5 space-y-3">
         {step === "view" && (

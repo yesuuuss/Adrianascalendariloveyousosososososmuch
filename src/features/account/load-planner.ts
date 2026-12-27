@@ -3,12 +3,15 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { cache } from "react";
 import { demoPlannerData } from "@/demo/demo-data";
+import type { NotificationPreferences } from "@/features/notifications/kinds";
 import type { ThemePreference } from "@/features/theme/theme";
+import { TIME_ZONE } from "@/lib/app-config";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { serverSupabase } from "@/lib/supabase/server";
 import { sortCalendars, type PlannerData } from "./planner-data";
 
 type ProfileRow = { id: string; display_name: string; partner_nicknames: string[]; deleted_at: string | null };
+type SettingsRow = { theme: ThemePreference; time_zone: string; notification_preferences: NotificationPreferences };
 type CalendarRow = {
   id: string;
   owner_id: string;
@@ -32,7 +35,7 @@ export const loadPlanner = cache(async (): Promise<PlannerData> => {
   // Row level security limits every one of these to what this person may see.
   const [profiles, settings, calendars, visibility, membership] = await Promise.all([
     supabase.from("profiles").select("id, display_name, partner_nicknames, deleted_at").overrideTypes<ProfileRow[], { merge: false }>(),
-    supabase.from("user_settings").select("theme").maybeSingle<{ theme: ThemePreference }>(),
+    supabase.from("user_settings").select("theme, time_zone, notification_preferences").maybeSingle<SettingsRow>(),
     supabase.from("calendars").select("id, owner_id, couple_id, preset, name, emoji, color, description").overrideTypes<CalendarRow[], { merge: false }>(),
     supabase.from("calendar_visibility").select("calendar_id").eq("is_visible", false).overrideTypes<{ calendar_id: string }[], { merge: false }>(),
     supabase.from("couple_members").select("couple_id").eq("user_id", myId).maybeSingle<{ couple_id: string }>(),
@@ -53,6 +56,8 @@ export const loadPlanner = cache(async (): Promise<PlannerData> => {
     nicknamesForMe: partner?.partner_nicknames ?? [],
     nicknamesForPartner: mine.partner_nicknames,
     theme: settings.data?.theme ?? "system",
+    timeZone: settings.data?.time_zone ?? TIME_ZONE,
+    notificationPreferences: settings.data?.notification_preferences ?? {},
     calendars: sortCalendars(
       (calendars.data ?? []).map(({ couple_id, owner_id, ...calendar }) => ({ ...calendar, ownerId: owner_id, shared: couple_id !== null })),
     ),
