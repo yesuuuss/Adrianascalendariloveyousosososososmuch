@@ -1,0 +1,29 @@
+# Throwaway database for the browser tests.
+
+[api]
+port = 54399
+external_url = "http://127.0.0.1:54399"
+
+[db]
+driver = "pglite"
+url = "tests/e2e/.tmp/data"
+
+[auth]
+enabled = true
+# Not a secret: it only signs sessions of the local test database.
+jwt_secret = "local-development-only-not-a-secret"
+jwt_expiry = 3600
+enable_signup = true
+site_url = "http://localhost:3100"
+additional_redirect_urls = ["http://localhost:3100/auth/callback"]
+
+[auth.email]
+enable_confirmations = false
+
+[auth.email.template.confirmation]
+subject = "Confirma tu correo"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Elige una contraseña nueva"
+content_path = "./supabase/templates/recovery.html"

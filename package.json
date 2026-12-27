@@ -9,7 +9,9 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "db": "lite --no-telemetry migration up && lite --no-telemetry start --no-admin",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",
@@ -24,6 +26,8 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.4",
+    "@playwright/test": "^1.66.1",
+    "@supabase/lite": "^0.11.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22.20.8",
     "@types/react": "^19",

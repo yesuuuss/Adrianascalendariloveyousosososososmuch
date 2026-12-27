@@ -7,7 +7,7 @@ import { useRef } from "react";
 import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { APP_NAME } from "@/lib/app-config";
 import { HOME, hrefFor, MOBILE_SECTIONS, MORE_SECTIONS, SECTIONS } from "@/lib/sections";
-import { CalendarList } from "./calendar-filter";
+import { CalendarList } from "./calendar-list";
 
 /** Desktop: planner index tabs that join the open page. */
 export function Sidebar() {

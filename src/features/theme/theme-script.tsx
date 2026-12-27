@@ -1,4 +1,4 @@
-export const THEME_STORAGE_KEY = "planner-theme";
+import { THEME_STORAGE_KEY } from "./theme";
 
 /** Sets the theme before the first paint, so dark mode never flashes white. */
 const script = `(function(){var t=null;try{t=localStorage.getItem("${THEME_STORAGE_KEY}")}catch(e){}

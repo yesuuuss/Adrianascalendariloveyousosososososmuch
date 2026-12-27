@@ -1,0 +1,30 @@
+# Local development only, for `npm run db` (Supabase Lite, no Docker).
+# The hosted project is configured in the Supabase dashboard: see docs/SETUP.md.
+
+[api]
+port = 54321
+external_url = "http://127.0.0.1:54321"
+
+[db]
+driver = "pglite"
+url = "supabase/.temp/data"
+
+[auth]
+enabled = true
+# Not a secret: it only signs sessions of the local test database.
+jwt_secret = "local-development-only-not-a-secret"
+jwt_expiry = 3600
+enable_signup = true
+site_url = "http://localhost:3000"
+additional_redirect_urls = ["http://localhost:3000/auth/callback"]
+
+[auth.email]
+enable_confirmations = false
+
+[auth.email.template.confirmation]
+subject = "Confirma tu correo"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Elige una contraseña nueva"
+content_path = "./supabase/templates/recovery.html"

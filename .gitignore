@@ -40,3 +40,11 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# local database
+/supabase/.temp
+
+# browser tests
+/tests/e2e/.tmp
+/tests/e2e/supabase/.temp
+/test-results

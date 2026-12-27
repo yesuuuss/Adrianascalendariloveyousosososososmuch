@@ -1,25 +1,31 @@
 # Roadmap
 
-Each phase ends with `npm run check` and a review in the browser at phone and desktop sizes.
+Each phase ends with `npm run check`, `npm run test:e2e` and a review in the browser at phone and desktop sizes.
 
 | Phase | Delivers | Status |
 | --- | --- | --- |
 | 1 | Architecture, database schema with permissions, design system, navigation, light and dark mode | Done |
-| 2 | Sign-in, profiles, couple invite, settings, theme saved to the account, demo data seed | Next |
-| 3 | Calendars (name, emoji, color, description, visibility). Events: month, week, day and agenda views, drag, resize, repeat, location, participants, notes | |
-| 4 | Tasks (priority, due date, category, assignment, 7 filters) and reminders (repetition, priority, calendar) | |
-| 5 | Notes, diary, movable sticky note board, "Notas para ti" with read status | |
-| 6 | Important dates with countdown. Trips: reservations, activities, places, budget, activities added to the calendar | |
+| 2 | Sign-in, password recovery, profiles, couple invite, nicknames, settings, theme saved to the account, default calendars, private space with encryption, database rules for private events | Done |
+| 3 | Calendars (name, emoji, color, description, visibility). Events: month, week, day and agenda views, drag, resize, repeat, location, participants, notes, private or shared per event. Demo data for development accounts | Next |
+| 4 | Tasks (priority, due date, category, assignment, 7 filters) and reminders (repetition, priority, calendar). Installable app and push notifications for reminders, upcoming events and assigned tasks | |
+| 5 | Notes, encrypted diary and sensitive notes, movable sticky note board, "Notas para ti" with read status, push for both that opens the note. New recovery code and starting the private space over | |
+| 6 | Important dates with countdown. Trips: reservations, activities, places, budget, activities added to the calendar, push for important dates | |
 | 7 | Private menstrual calendar with estimates, statistics and manual corrections | |
-| 8 | Configurable in-app notifications, real-time sync, global search | |
+| 8 | In-app notification center, settings for every kind, real-time sync, global search | |
 | 9 | Phone and tablet review of every screen, touch gestures in the calendar | |
 | 10 | Animations (task done, new note, anniversary), accessibility and performance | |
 
 Every phase is built for both phone and desktop from the start. Phase 9 is a dedicated review, not the first time mobile is considered. The home screen gets real data as each section is built, including the summary of the day.
 
+Push starts in phase 4 instead of 8 because reminders are of little use without it.
+
+## Decisions made
+
+1. **Sensitive content is end-to-end encrypted:** diary, menstrual calendar and notes marked as sensitive. Nothing else.
+2. **Events follow their calendar**, and each one can override it.
+3. **Push notifications** arrive with the app closed. Web first, then iPhone and Android.
+
 ## Open decisions
 
-1. **Private data and the project administrator (before phase 5).** The app keeps each person's private data from the other, but the Supabase administrator could read it from the dashboard. Options: (a) accept it and tell your partner; (b) encrypt the diary and menstrual data on her device with a passphrase, which cannot be recovered if it is lost, and which removes those items from server-side search and reminders.
-2. **Events in shared calendars (before phase 3).** Proposed: an event is private or shared according to its calendar. Alternative: a switch on each event.
-3. **Reminders with the app closed (before phase 4).** The brief asks for in-app notifications, which only appear while the app is open. Alternative: also send push notifications to the phone. On iPhone, the app must first be added to the Home Screen.
-4. **Name of the app.** "Nuestra agenda" is provisional and set in `src/lib/app-config.ts`.
+1. **Name of the app.** "Nuestra agenda" is a placeholder, set only in `src/lib/app-config.ts`.
+2. **Separating the accounts.** What happens to shared content if a couple disconnects or someone deletes their account. There is no button for either until this is decided.

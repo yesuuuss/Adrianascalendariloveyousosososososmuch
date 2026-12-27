@@ -18,8 +18,8 @@ export type Section = {
   label: string;
   icon: LucideIcon;
   description: string;
-  /** Phase of docs/ROADMAP.md that builds the section. */
-  phase: number;
+  /** Phase of docs/ROADMAP.md that will build it. Absent once it is built. */
+  phase?: number;
 };
 
 export const HOME: Section = {
@@ -27,7 +27,6 @@ export const HOME: Section = {
   label: "Inicio",
   icon: House,
   description: "",
-  phase: 1,
 };
 
 export const SECTIONS: Section[] = [
@@ -40,7 +39,7 @@ export const SECTIONS: Section[] = [
   { slug: "trips", label: "Viajes", icon: Plane, phase: 6, description: "Destinos, reservaciones, actividades y presupuesto." },
   { slug: "cycle", label: "Ciclo", icon: Droplet, phase: 7, description: "Seguimiento menstrual privado, con estimaciones." },
   { slug: "search", label: "Buscar", icon: Search, phase: 8, description: "Un solo lugar para encontrar cualquier cosa." },
-  { slug: "settings", label: "Ajustes", icon: Settings, phase: 2, description: "Perfil, pareja, tema y notificaciones." },
+  { slug: "settings", label: "Ajustes", icon: Settings, description: "Perfil, pareja, tema y notificaciones." },
 ];
 
 export const hrefFor = (section: Section) => `/${section.slug}`;

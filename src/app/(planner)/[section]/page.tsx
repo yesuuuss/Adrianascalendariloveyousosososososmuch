@@ -2,14 +2,16 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { SECTIONS } from "@/lib/sections";
 
+const PENDING = SECTIONS.filter((section) => section.phase);
+
 /** Stand-in for sections that have not been built yet. Each phase replaces one. */
 export function generateStaticParams() {
-  return SECTIONS.map(({ slug }) => ({ section: slug }));
+  return PENDING.map(({ slug }) => ({ section: slug }));
 }
 
 async function findSection(params: PageProps<"/[section]">["params"]) {
   const { section: slug } = await params;
-  return SECTIONS.find((section) => section.slug === slug) ?? notFound();
+  return PENDING.find((section) => section.slug === slug) ?? notFound();
 }
 
 export async function generateMetadata({ params }: PageProps<"/[section]">): Promise<Metadata> {

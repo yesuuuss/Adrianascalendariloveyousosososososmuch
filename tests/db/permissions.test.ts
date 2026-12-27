@@ -10,7 +10,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await db.exec(`truncate calendars, tasks, notes, sticky_notes, love_notes, important_dates,
-    trips, reminders, menstrual_cycles, menstrual_day_logs, menstrual_settings, notifications cascade`);
+    trips, reminders, menstrual_records, vaults, notifications cascade`);
 });
 
 /** Minimal valid insert for every table that can be private or shared. */
@@ -68,20 +68,34 @@ describe.each(Object.keys(SHAREABLE))("%s", (table) => {
   });
 });
 
-describe("menstrual data", () => {
-  it.each([
-    ["menstrual_cycles", "started_on", "'2027-01-01'"],
-    ["menstrual_day_logs", "logged_on", "'2027-01-01'"],
-    ["menstrual_settings", "cycle_length_days", "28"],
-  ])("%s is visible only to its owner", async (table, column, value) => {
-    await as(ANA, `insert into ${table} (${column}) values (${value})`);
-    expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1);
-    expect((await as(LEO, `select * from ${table}`)).rows).toHaveLength(0);
-    expect((await as(LEO, `update ${table} set ${column} = ${value}`)).affectedRows).toBe(0);
-    expect((await as(LEO, `delete from ${table}`)).affectedRows).toBe(0);
+/** Shaped like real encrypted content. The database cannot open it anyway. */
+const SEALED = "v1.aXY.Y2lwaGVydGV4dA";
+
+describe("encrypted data", () => {
+  it("is visible only to its owner", async () => {
+    await as(ANA, "insert into menstrual_records (ciphertext) values ($1)", [SEALED]);
+    await as(ANA, "insert into vaults (kdf_salt, kdf_iterations, key_by_passphrase, key_by_recovery_code) values ('s', 600000, $1, $1)", [SEALED]);
+    for (const table of ["menstrual_records", "vaults"]) {
+      expect((await as(ANA, `select * from ${table}`)).rows).toHaveLength(1);
+      expect((await as(LEO, `select * from ${table}`)).rows).toHaveLength(0);
+      expect((await as(LEO, `update ${table} set created_at = now()`)).affectedRows).toBe(0);
+    }
+    expect((await as(LEO, "delete from menstrual_records")).affectedRows).toBe(0);
   });
 
-  it("cannot live in a shared calendar", async () => {
+  it("is rejected when it arrives readable", async () => {
+    await expect(as(ANA, "insert into menstrual_records (ciphertext) values ('2027-01-01, cramps')")).rejects.toThrow();
+    await expect(as(ANA, "insert into notes (kind, body) values ('diary', 'Dear diary')")).rejects.toThrow(/diary_is_encrypted/);
+    await expect(
+      as(ANA, "insert into notes (kind, title, ciphertext) values ('diary', 'My secret', $1)", [SEALED]),
+    ).rejects.toThrow(/no_readable_copy/);
+    await as(ANA, "insert into notes (kind, ciphertext) values ('diary', $1)", [SEALED]);
+  });
+
+  it("cannot be shared", async () => {
+    await expect(
+      as(ANA, "insert into notes (ciphertext, couple_id) values ($1, $2)", [SEALED, COUPLE]),
+    ).rejects.toThrow(/encrypted_note_is_private/);
     await expect(
       as(ANA, "insert into calendars (name, color, kind, couple_id) values ('Cycle', '#E78FB0', 'cycle', $1)", [COUPLE]),
     ).rejects.toThrow(/cycle_calendar_is_private/);
@@ -118,6 +132,53 @@ describe("events", () => {
     await expect(
       as(LEO, "insert into reminders (title, remind_at, event_id) values ('x', now(), $1)", [id]),
     ).rejects.toThrow();
+  });
+
+  const addWith = async (user: string, calendarId: string, visibility: string) =>
+    (
+      await as<{ id: string }>(
+        user,
+        "insert into events (calendar_id, title, starts_at, ends_at, visibility) values ($1, 'Surprise', now(), now(), $2) returning id",
+        [calendarId, visibility],
+      )
+    ).rows[0].id;
+  const canSee = async (user: string, id: string) =>
+    (await as(user, "select 1 from events where id = $1", [id])).rows.length === 1;
+
+  it("can be private inside a shared calendar, whoever owns the calendar", async () => {
+    const ours = await insert("calendars", ANA, COUPLE);
+    const fromLeo = await addWith(LEO, ours, "private");
+    const fromAna = await addWith(ANA, ours, "private");
+    expect([await canSee(LEO, fromLeo), await canSee(ANA, fromLeo)]).toEqual([true, false]);
+    expect([await canSee(ANA, fromAna), await canSee(LEO, fromAna)]).toEqual([true, false]);
+    expect((await as(ANA, "update events set title = 'x' where id = $1", [fromLeo])).affectedRows).toBe(0);
+    expect((await as(ANA, "delete from events where id = $1", [fromLeo])).affectedRows).toBe(0);
+  });
+
+  it("can be shared from a private calendar without exposing the rest", async () => {
+    const secret = await insert("calendars", ANA, null);
+    const shown = await addWith(ANA, secret, "shared");
+    const hidden = await addWith(ANA, secret, "calendar");
+    expect([await canSee(LEO, shown), await canSee(LEO, hidden), await canSee(STRANGER, shown)]).toEqual([true, false, false]);
+    expect((await as(LEO, "select 1 from calendars where id = $1", [secret])).rows).toHaveLength(0);
+    expect((await as(LEO, "update events set title = 'x' where id = $1", [shown])).affectedRows).toBe(1);
+  });
+
+  it("can only be hidden by the person who created them", async () => {
+    const ours = await insert("calendars", ANA, COUPLE);
+    const leosOwn = await insert("calendars", LEO, null);
+    const id = await addWith(ANA, ours, "calendar");
+    await expect(as(LEO, "update events set visibility = 'private' where id = $1", [id])).rejects.toThrow();
+    await expect(as(LEO, "update events set calendar_id = $2 where id = $1", [id, leosOwn])).rejects.toThrow();
+    expect((await as(ANA, "update events set visibility = 'private' where id = $1", [id])).affectedRows).toBe(1);
+    expect(await canSee(LEO, id)).toBe(false);
+  });
+
+  it("cannot be placed in someone else's calendar or in a menstrual one", async () => {
+    const strangers = await insert("calendars", STRANGER, null);
+    await expect(addWith(ANA, strangers, "private")).rejects.toThrow();
+    const cycle = await as<{ id: string }>(ANA, "insert into calendars (name, color, kind) values ('Cycle', '#E78FB0', 'cycle') returning id");
+    await expect(addWith(ANA, cycle.rows[0].id, "calendar")).rejects.toThrow();
   });
 
   it("hiding a calendar does not change it for the partner", async () => {
