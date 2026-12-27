@@ -1,8 +1,8 @@
 # Couple planner
 
-A private digital planner for two: calendars, tasks, reminders, notes, important dates, trips and a private menstrual calendar. The interface is in Spanish; code and docs are in English.
+A private digital planner for two: calendars, tasks, reminders, notes, important dates, trips and a private menstrual calendar. The interface is English-first with natural Spanglish.
 
-Status: **phase 2 of 10**. Accounts, joining as a couple, settings and the encrypted private space work. Calendars, tasks and notes come next.
+Status: **phase 3 of 10**. Accounts, joining as a couple, the encrypted private space, calendars and events work. To-dos and reminders come next.
 
 ## Run it
 

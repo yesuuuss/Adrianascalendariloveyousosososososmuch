@@ -11,9 +11,11 @@
     "test": "vitest run",
     "check": "npm run lint && npm run typecheck && npm test && npm run build",
     "db": "lite --no-telemetry migration up && lite --no-telemetry start --no-admin",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "seed": "node scripts/seed-demo.mjs"
   },
   "dependencies": {
+    "@date-fns/tz": "^1.5.0",
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource-variable/shantell-sans": "^6.0.0",
     "@supabase/ssr": "^0.12.7",

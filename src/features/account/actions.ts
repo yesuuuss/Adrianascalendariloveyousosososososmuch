@@ -19,11 +19,11 @@ export async function signIn(_: FormState, form: FormData): Promise<FormState> {
 
 export async function signUp(_: FormState, form: FormData): Promise<FormState> {
   const password = secret(form, "password");
-  if (password.length < MIN_PASSWORD_LENGTH) return { error: `La contraseña necesita al menos ${MIN_PASSWORD_LENGTH} caracteres.` };
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: `The password needs at least ${MIN_PASSWORD_LENGTH} characters.` };
   const supabase = await serverSupabase();
   const { data, error } = await supabase.auth.signUp({ email: text(form, "email"), password });
   if (error) return { error: messageFor(error) };
-  if (!data.session) return { notice: "Te enviamos un correo. Abre el enlace para terminar." };
+  if (!data.session) return { notice: "We sent you an email. Open the link to finish." };
   redirect("/welcome");
 }
 
@@ -33,17 +33,36 @@ export async function signOut() {
   redirect("/sign-in");
 }
 
+/**
+ * Asks for the password again, so an open session on a shared device is not
+ * enough. The database decides what is erased: see app.erase_person.
+ */
+export async function deleteAccount(_: FormState, form: FormData): Promise<FormState> {
+  const supabase = await serverSupabase();
+  const { data } = await supabase.auth.getUser();
+  if (!data.user?.email) redirect("/sign-in");
+  const check = await supabase.auth.signInWithPassword({ email: data.user.email, password: secret(form, "password") });
+  if (check.error) {
+    return { error: check.error.code === "invalid_credentials" ? "That's not your password. Nothing was deleted." : messageFor(check.error) };
+  }
+  const { error } = await supabase.rpc("delete_my_account");
+  if (error) return { error: "Couldn't delete the account. Nothing was changed." };
+  // The session no longer exists on the server; this clears its cookies.
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/sign-in?account=deleted");
+}
+
 export async function requestPasswordReset(_: FormState, form: FormData): Promise<FormState> {
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.resetPasswordForEmail(text(form, "email"));
   if (error) return { error: messageFor(error) };
   // Same answer whether or not the account exists.
-  return { notice: "Si hay una cuenta con ese correo, te llegará un enlace." };
+  return { notice: "If there's an account with that email, a link is on its way." };
 }
 
 export async function setNewPassword(_: FormState, form: FormData): Promise<FormState> {
   const password = secret(form, "password");
-  if (password.length < MIN_PASSWORD_LENGTH) return { error: `La contraseña necesita al menos ${MIN_PASSWORD_LENGTH} caracteres.` };
+  if (password.length < MIN_PASSWORD_LENGTH) return { error: `The password needs at least ${MIN_PASSWORD_LENGTH} characters.` };
   const supabase = await serverSupabase();
   const { error } = await supabase.auth.updateUser({ password });
   if (error) return { error: messageFor(error) };
@@ -52,7 +71,7 @@ export async function setNewPassword(_: FormState, form: FormData): Promise<Form
 
 export async function saveName(_: FormState, form: FormData): Promise<FormState> {
   const name = text(form, "name");
-  if (!name || name.length > 60) return { error: "Escribe un nombre de hasta 60 caracteres." };
+  if (!name || name.length > 60) return { error: "Write a name of up to 60 characters." };
   const supabase = await serverSupabase();
   const { data } = await supabase.auth.getUser();
   if (!data.user) redirect("/sign-in");
@@ -64,13 +83,13 @@ export async function saveName(_: FormState, form: FormData): Promise<FormState>
     if (created.error) return { error: messageFor(created.error) };
   }
   revalidatePath("/", "layout");
-  return { notice: "Nombre guardado." };
+  return { notice: "Name saved." };
 }
 
 export async function saveNicknames(_: FormState, form: FormData): Promise<FormState> {
   const nicknames = parseNicknames(text(form, "nicknames"));
   if (nicknames.length > MAX_NICKNAMES || nicknames.some((name) => name.length > MAX_NICKNAME_LENGTH)) {
-    return { error: `Pueden ser hasta ${MAX_NICKNAMES}, de ${MAX_NICKNAME_LENGTH} caracteres cada uno.` };
+    return { error: `Up to ${MAX_NICKNAMES}, with ${MAX_NICKNAME_LENGTH} characters each.` };
   }
   const supabase = await serverSupabase();
   const { data } = await supabase.auth.getUser();
@@ -78,7 +97,7 @@ export async function saveNicknames(_: FormState, form: FormData): Promise<FormS
   const { error } = await supabase.from("profiles").update({ partner_nicknames: nicknames }).eq("id", data.user.id);
   if (error) return { error: messageFor(error) };
   revalidatePath("/", "layout");
-  return { notice: "Apodos guardados." };
+  return { notice: "Nicknames saved." };
 }
 
 export async function createInvite(): Promise<FormState & { code?: string }> {

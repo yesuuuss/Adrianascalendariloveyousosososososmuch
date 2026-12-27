@@ -3,12 +3,12 @@ import { Suspense } from "react";
 import { AccountTitle } from "@/components/ui/account-title";
 import { SignInForm } from "@/features/account/account-forms";
 
-export const metadata: Metadata = { title: "Iniciar sesión" };
+export const metadata: Metadata = { title: "Sign in" };
 
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <>
-      <AccountTitle title="Qué bueno verte" />
+      <AccountTitle title="Hey, qué bueno verte" />
       <Suspense>
         <Form searchParams={searchParams} />
       </Suspense>
@@ -17,5 +17,11 @@ export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
 }
 
 async function Form({ searchParams }: Pick<PageProps<"/sign-in">, "searchParams">) {
-  return <SignInForm linkFailed={(await searchParams).link === "invalid"} />;
+  const { link, account } = await searchParams;
+  return (
+    <>
+      {account === "deleted" && <p role="status" className="mb-4 rounded-xl bg-well px-3.5 py-2.5 text-sm">Your account was deleted. Cuídate mucho.</p>}
+      <SignInForm linkFailed={link === "invalid"} />
+    </>
+  );
 }

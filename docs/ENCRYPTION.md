@@ -23,14 +23,14 @@ The screens that create this content arrive in phase 5 (diary, notes) and phase 
 4. The content key is encrypted twice, with a key derived from the passphrase and with one derived from the recovery code (PBKDF2-SHA-256, 600,000 rounds). Only those two encrypted copies are stored, in `vaults`.
 5. Each encrypted item is tied to its owner, table and row. Altered or moved text does not open.
 
-A reload closes the private space. "Mantener abierto en este dispositivo" keeps a key in the browser that scripts can use but not export. Signing out, or "Cerrar ahora", removes it.
+A reload closes the private space. "Keep it open on this device" keeps a key in the browser that scripts can use but not export. Signing out, or "Lock it now", removes it.
 
 ## Recovery
 
 | Situation | Result |
 | --- | --- |
 | Forgot the account password | Reset it by email. The private space is not affected |
-| Forgot the passphrase, has the recovery code | "Olvidé mi frase" sets a new passphrase. Nothing is lost, and the code stays the same |
+| Forgot the passphrase, has the recovery code | "Forgot my passphrase" sets a new passphrase. Nothing is lost, and the code stays the same |
 | Lost the recovery code, knows the passphrase | Everything still opens. The code cannot be shown again or replaced yet (planned for phase 5) |
 | Lost both | **The content is gone for good.** Nobody can recover it, the administrator included. Starting over with an empty space is planned for phase 5 |
 

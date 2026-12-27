@@ -24,7 +24,7 @@ const presets = async (user: string) =>
 
 describe("new profile", () => {
   it("starts with private calendars and settings", async () => {
-    expect(await presets(EVA)).toEqual(["cycle", "personal", "university", "work"]);
+    expect(await presets(EVA)).toEqual(["cycle", "university", "work"]);
     expect((await as(EVA, "select * from calendars where couple_id is not null")).rows).toEqual([]);
     expect((await as(EVA, "select * from user_settings")).rows).toHaveLength(1);
   });
@@ -38,7 +38,7 @@ describe("invites", () => {
     for (const person of [EVA, TOM]) {
       expect((await as(person, "select id from profiles")).rows).toHaveLength(2);
       expect((await as(person, "select id from calendars where couple_id is not null")).rows).toHaveLength(3);
-      expect(await presets(person)).toHaveLength(7);
+      expect(await presets(person)).toHaveLength(6);
     }
   });
 

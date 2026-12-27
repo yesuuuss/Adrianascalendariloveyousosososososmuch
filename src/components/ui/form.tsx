@@ -40,6 +40,29 @@ export function TextArea({ label, hint, id, ...props }: FieldProps & ComponentPr
   );
 }
 
+export function Select({ label, hint, id, children, ...props }: FieldProps & ComponentProps<"select">) {
+  return (
+    <FieldShell {...{ label, hint, id }}>
+      <select id={id} name={id} aria-describedby={hint ? `${id}-hint` : undefined} className={`${INPUT} min-h-11`} {...props}>
+        {children}
+      </select>
+    </FieldShell>
+  );
+}
+
+const CHOICE =
+  "flex min-h-11 cursor-pointer items-center gap-2 rounded-xl bg-well px-4 text-sm font-medium has-checked:bg-accent has-checked:text-on-accent has-disabled:cursor-default has-disabled:opacity-60 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent";
+
+/** A pill that behaves as a radio button or a checkbox. */
+export function Choice({ children, className = "", ...props }: ComponentProps<"input"> & { type: "radio" | "checkbox" }) {
+  return (
+    <label className={`${CHOICE} ${className}`}>
+      <input className="sr-only" {...props} />
+      {children}
+    </label>
+  );
+}
+
 export function FormMessage({ error, notice }: { error?: string; notice?: string }) {
   if (error) return <p role="alert" className="rounded-xl bg-accent-soft px-3.5 py-2.5 text-sm font-medium text-accent">{error}</p>;
   if (notice) return <p role="status" className="rounded-xl bg-well px-3.5 py-2.5 text-sm">{notice}</p>;

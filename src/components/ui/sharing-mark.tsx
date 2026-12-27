@@ -1,6 +1,6 @@
 /** One circle: private. Two overlapping circles: shared by both. */
 export function SharingMark({ shared, withLabel = false }: { shared: boolean; withLabel?: boolean }) {
-  const label = shared ? "Compartido" : "Solo tú";
+  const label = shared ? "Shared" : "Only you";
   return (
     <span className="inline-flex shrink-0 items-center gap-1.5 text-xs text-ink-soft" title={label}>
       <svg width={shared ? 20 : 13} height="13" viewBox={shared ? "0 0 20 13" : "0 0 13 13"} aria-hidden>

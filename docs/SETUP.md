@@ -21,12 +21,13 @@ Uses Supabase Lite, which needs no Docker and keeps its data in `supabase/.temp`
    ```
 
 2. Run `npm run db` in one terminal and `npm run dev` in another.
-3. To try two people at once, use a normal and a private window.
+3. Optional: `npm run seed` creates two joined accounts with example plans and prints how to sign in.
+4. To try two people at once, use a normal and a private window.
 
 ## Real project
 
 1. Create a project at supabase.com.
-2. In the SQL editor, run each file in `supabase/migrations`, in order, once.
+2. In the SQL editor, run each file in `supabase/migrations`, in order, once. After an update, run only the new ones.
 3. In **Authentication**, set the site URL to the address of the app, and the minimum password length to 10.
 4. Copy the project URL and the **publishable** key to `.env.local`, and to the environment variables in Vercel. Never use the secret key here: it skips every permission.
 5. Open the app, create both accounts and join them with the code.

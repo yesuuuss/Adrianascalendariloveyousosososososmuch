@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { BottomBar, Sidebar, TopBar } from "@/components/shell/navigation";
 import { PlannerProvider } from "@/components/shell/planner-provider";
 import { loadPlanner } from "@/features/account/load-planner";
+import { EventsProvider } from "@/features/calendar/events-provider";
 import { VaultProvider } from "@/features/vault/vault-provider";
 
 const SHEET = "min-h-[calc(100dvh-3.75rem)] rounded-t-3xl bg-sheet pb-24 lg:min-h-[calc(100dvh-2rem)] lg:rounded-2xl lg:pb-0";
@@ -18,6 +19,7 @@ async function Planner({ children }: { children: ReactNode }) {
   return (
     <PlannerProvider data={await loadPlanner()}>
       <VaultProvider>
+        <EventsProvider>
         <div className="lg:flex">
           <Sidebar />
           <div className="min-w-0 flex-1 lg:py-4 lg:pr-4">
@@ -26,6 +28,7 @@ async function Planner({ children }: { children: ReactNode }) {
           </div>
           <BottomBar />
         </div>
+        </EventsProvider>
       </VaultProvider>
     </PlannerProvider>
   );

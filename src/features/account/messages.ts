@@ -3,18 +3,18 @@ export type FormState = { error?: string; notice?: string };
 export const MIN_PASSWORD_LENGTH = 10;
 
 const MESSAGES: Record<string, string> = {
-  invalid_credentials: "El correo o la contraseña no coinciden.",
-  email_not_confirmed: "Primero confirma tu correo con el enlace que te enviamos.",
-  user_already_exists: "Ya hay una cuenta con ese correo. Inicia sesión.",
-  email_exists: "Ya hay una cuenta con ese correo. Inicia sesión.",
-  signup_disabled: "Esta agenda ya no acepta cuentas nuevas.",
-  weak_password: "Esa contraseña es fácil de adivinar. Prueba con una más larga.",
-  same_password: "Esa ya es tu contraseña. Elige una distinta.",
-  over_email_send_rate_limit: "Ya enviamos varios correos. Espera unos minutos y vuelve a intentarlo.",
-  over_request_rate_limit: "Hubo demasiados intentos. Espera unos minutos y vuelve a intentarlo.",
-  invite_invalid: "Ese código no existe, ya se usó o venció. Pide uno nuevo.",
-  invite_own: "Ese es tu propio código. Compártelo con tu pareja.",
-  already_paired: "Tu cuenta ya está unida a otra.",
+  invalid_credentials: "That email and password don't match.",
+  email_not_confirmed: "Confirm your email first, with the link we sent you.",
+  user_already_exists: "There's already an account with that email. Sign in instead.",
+  email_exists: "There's already an account with that email. Sign in instead.",
+  signup_disabled: "This planner isn't taking new accounts.",
+  weak_password: "That password is easy to guess. Try a longer one.",
+  same_password: "That's already your password. Choose a different one.",
+  over_email_send_rate_limit: "We've sent several emails already. Wait a few minutes and try again.",
+  over_request_rate_limit: "Too many tries. Wait a few minutes and try again.",
+  invite_invalid: "That code doesn't exist, was already used or expired. Ask for a new one.",
+  invite_own: "That's your own code. Send it to your partner.",
+  already_paired: "Your account is already joined to another one.",
 };
 
 /**
@@ -23,5 +23,5 @@ const MESSAGES: Record<string, string> = {
  */
 export function messageFor(error: { code?: string; message: string }) {
   const known = Object.keys(MESSAGES).find((key) => error.code === key || error.message.endsWith(key));
-  return known ? MESSAGES[known] : "No se pudo completar. Revisa tu conexión y vuelve a intentarlo.";
+  return known ? MESSAGES[known] : "That didn't work. Check your connection and try again.";
 }

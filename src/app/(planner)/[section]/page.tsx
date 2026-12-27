@@ -24,7 +24,7 @@ export default async function SectionPage({ params }: PageProps<"/[section]">) {
     <div className="p-6 lg:p-10">
       <h1 className="text-3xl font-bold tracking-tight">{section.label}</h1>
       <p className="mt-2 text-ink-soft">{section.description}</p>
-      <p className="mt-8 max-w-md rounded-xl bg-well p-4 text-sm">Esta sección se construye en la fase {section.phase}.</p>
+      <p className="mt-8 max-w-md rounded-xl bg-well p-4 text-sm">Coming in phase {section.phase}. Paciencia, it&apos;ll be worth it.</p>
     </div>
   );
 }

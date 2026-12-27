@@ -52,6 +52,8 @@ Special cases:
 - **Events** follow their calendar unless they say otherwise. `visibility` is `calendar` (the default), `private` (only the creator) or `shared` (both). Only the creator can change it, or move the event to a private calendar. A shared event in a private calendar does not reveal the calendar or its other events.
 - **Diary, menstrual data and sensitive notes** are end-to-end encrypted and can never be shared. See [ENCRYPTION.md](ENCRYPTION.md).
 - **Messages to each other** can be written and deleted by the author. Only the recipient can mark one as read.
+- **Deleting or closing a shared calendar** is refused while it holds events of the partner, because some may be private and invisible to whoever deletes it.
+- **Event reminders** are personal: each person sets their own, also on a shared event.
 - **Showing or hiding a calendar** is stored per person and does not affect the partner.
 
 ## Authorization
@@ -60,7 +62,30 @@ Every table has row level security, and all access is revoked before each table 
 
 Row level security does not limit whoever administers the Supabase project. That is why the most sensitive content is also encrypted.
 
-Default calendars: Trabajo, Universidad, Personal and Menstrual are created private for each person. Nosotros, Viajes and Fechas importantes are created shared for the couple.
+Default calendars: Work, University and Cycle are created private for each person. Us, Travel and Important Dates are created shared for the couple.
+
+## Deleting an account
+
+Shared content does not depend on both accounts existing. `app.erase_person` runs whenever a sign-in is deleted, from the app or from the Supabase dashboard:
+
+| Content | One person leaves | Both leave |
+| --- | --- | --- |
+| Private: calendars, events, tasks, notes, diary, cycle, settings, private space | Erased at once | Erased at once |
+| Shared: calendars, events, tasks, notes, stickies, dates, trips, messages | Stays with the partner, who can keep editing it | Kept 30 days, then erased |
+| Events shared from a private calendar | Move to a shared calendar | As above |
+| Name | Stays on what they made. Nothing else about them does | Erased with the space |
+
+The person who leaves loses access at once, even with a session still open. Foreign keys refuse to delete a person or a couple that still has shared content, so no shortcut can take it along. The app explains all this and asks for the password first.
+
+`app.erase_abandoned_couples` does the final cleanup after 30 days. **It must run on a schedule, which phase 4 sets up with the other timed jobs.** Until then, it can be run by hand in the SQL editor.
+
+Not decided yet: the partner who stays cannot join somebody new with that account, because the new person would see the old shared content.
+
+A future export of shared memories can select everything by `couple_id`: every shared table has it, and events have it through their calendar. Authors keep their names.
+
+## Language
+
+English first, with Spanish where it comes out naturally ("Listo, it's on the calendar"). It is not a bilingual app and there are no translation files. Warnings about privacy, encryption and deletion stay in plain English, so nothing important depends on a joke. What people write is saved and shown exactly as typed, and the page tells browsers not to translate it.
 
 ## Authentication
 
@@ -76,7 +101,7 @@ The repository is public, so names and nicknames are data, never code. Each pers
 
 - **Delivery:** Web Push with VAPID keys and a service worker, so notifications arrive with the app closed. Each device has its own subscription and can be turned off separately.
 - **Trigger:** what the partner does (a message, a sticky note, an assigned task) sends one right away. A job that runs every minute sends what depends on time (reminders, events, important dates).
-- **Privacy:** the notification says who and what kind, never the content: "💌 {name} te dejó una nota". Tapping it opens that note. Private items only notify their owner.
+- **Privacy:** the notification says who and what kind, never the content: "💌 {name} left you a note". Tapping it opens that note. Private items only notify their owner.
 - **No spam:** each kind can be turned off, `dedupe_key` stops repeats, and several notes in a row become one notification.
 - **iPhone:** requires adding the app to the Home Screen, so the app will explain how before asking for permission.
 
@@ -91,7 +116,17 @@ If both edit the same item, the last save wins. Realtime does not apply row poli
 ## Time and repetition
 
 - Moments are stored in UTC with their time zone (`America/Guatemala` by default). Birthdays, cycles and due dates are plain dates, so they never shift by a day.
-- Repeating items store one iCalendar rule (`RRULE`), not a row per occurrence. A changed or cancelled occurrence is an `event_exceptions` row.
+- All-day events are stored as UTC midnights and read as plain dates. The end is exclusive.
+- Repeating items store one iCalendar rule (`RRULE`), not a row per occurrence. A changed or cancelled occurrence is an `event_exceptions` row, identified by its day.
+- Occurrences are calculated on the device (`src/features/calendar/occurrences.ts`), at the same clock time in the time zone where the event was planned.
+
+## Calendar
+
+- `EventsProvider` holds the loaded events for the whole app and the dialogs to see and edit them. Each view asks for its range.
+- Saving goes through one database function, `save_event`, which writes the event, its people and the reminder together or not at all. It runs with the permissions of the person.
+- Moves appear at once and return to their place if saving fails. Dragging one day of a series changes only that day.
+- Until phase 8, other devices see changes within 30 seconds, or when the window regains focus.
+- Shared events are filled with their color and carry the two circles. Private ones are a dashed outline with a lock.
 
 ## Menstrual calendar (phase 7)
 

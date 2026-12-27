@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: { default: APP_NAME, template: `%s | ${APP_NAME}` },
-  description: "Una agenda para dos.",
+  description: "A planner for two.",
   robots: { index: false, follow: false },
 };
 
@@ -15,7 +15,8 @@ export const viewport: Viewport = { viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="es" suppressHydrationWarning>
+    // Browsers must never translate what the two of you write.
+    <html lang="en" translate="no" suppressHydrationWarning>
       <head>
         <ThemeScript />
       </head>

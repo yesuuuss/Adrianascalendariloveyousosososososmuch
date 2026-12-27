@@ -24,28 +24,28 @@ export type Section = {
 
 export const HOME: Section = {
   slug: "",
-  label: "Inicio",
+  label: "Home",
   icon: House,
   description: "",
 };
 
 export const SECTIONS: Section[] = [
-  { slug: "calendar", label: "Calendario", icon: CalendarDays, phase: 3, description: "Sus eventos por mes, semana, día o en lista." },
-  { slug: "tasks", label: "Tareas", icon: CheckSquare, phase: 4, description: "Lo pendiente de cada quien y lo de los dos." },
-  { slug: "reminders", label: "Recordatorios", icon: Bell, phase: 4, description: "Avisos con fecha, hora y repetición." },
-  { slug: "notes", label: "Notas", icon: StickyNote, phase: 5, description: "Notas, diario y el tablero de sticky notes." },
-  { slug: "us", label: "Nosotros", icon: Heart, phase: 5, description: "Las notas que se dejan el uno al otro." },
-  { slug: "dates", label: "Fechas importantes", icon: CalendarHeart, phase: 6, description: "Cumpleaños, aniversarios y cuánto falta para cada uno." },
-  { slug: "trips", label: "Viajes", icon: Plane, phase: 6, description: "Destinos, reservaciones, actividades y presupuesto." },
-  { slug: "cycle", label: "Ciclo", icon: Droplet, phase: 7, description: "Seguimiento menstrual privado, con estimaciones." },
-  { slug: "search", label: "Buscar", icon: Search, phase: 8, description: "Un solo lugar para encontrar cualquier cosa." },
-  { slug: "settings", label: "Ajustes", icon: Settings, description: "Perfil, pareja, tema y notificaciones." },
+  { slug: "calendar", label: "Calendar", icon: CalendarDays, description: "Your plans by month, week, day or as a list." },
+  { slug: "tasks", label: "To-dos", icon: CheckSquare, phase: 4, description: "Cosas que hacer: yours, mine and ours." },
+  { slug: "reminders", label: "Reminders", icon: Bell, phase: 4, description: "So nobody forgets the leche." },
+  { slug: "notes", label: "Notes", icon: StickyNote, phase: 5, description: "Notes, your diary and the sticky board." },
+  { slug: "us", label: "Us", icon: Heart, phase: 5, description: "Notes para ti, and the ones you leave back." },
+  { slug: "dates", label: "Important dates", icon: CalendarHeart, phase: 6, description: "Birthdays, nuestro aniversario, and how long until each one." },
+  { slug: "trips", label: "Travel", icon: Plane, phase: 6, description: "Where to next: bookings, plans and budget." },
+  { slug: "cycle", label: "Cycle", icon: Droplet, phase: 7, description: "Private period tracking, with estimates." },
+  { slug: "search", label: "Search", icon: Search, phase: 8, description: "One place to find anything." },
+  { slug: "settings", label: "Settings", icon: Settings, description: "Your profile, the two of you, and your private space." },
 ];
 
 export const hrefFor = (section: Section) => `/${section.slug}`;
 
 const bySlug = (slug: string) => SECTIONS.find((section) => section.slug === slug)!;
 
-/** The five thumb-reachable places on a phone. Everything else is in "Más". */
+/** The five thumb-reachable places on a phone. The rest is in the menu. */
 export const MOBILE_SECTIONS = [HOME, ...["calendar", "tasks", "notes", "us"].map(bySlug)];
 export const MORE_SECTIONS = SECTIONS.filter((section) => !MOBILE_SECTIONS.includes(section));

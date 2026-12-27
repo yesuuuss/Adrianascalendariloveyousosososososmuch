@@ -18,7 +18,7 @@ export function Sidebar() {
         <p className="text-lg font-bold tracking-tight">{APP_NAME}</p>
         <ThemeToggle />
       </div>
-      <nav aria-label="Principal">
+      <nav aria-label="Main">
         {[HOME, ...SECTIONS].map((section) => {
           const active = pathname === hrefFor(section);
           return (
@@ -32,10 +32,9 @@ export function Sidebar() {
           );
         })}
       </nav>
-      <section aria-labelledby="calendars-title" className="mt-6 pr-3">
-        <h2 id="calendars-title" className="px-3 pb-1 text-sm font-semibold">Calendarios</h2>
+      <div className="mt-5 pr-2">
         <CalendarList />
-      </section>
+      </div>
     </aside>
   );
 }
@@ -49,21 +48,21 @@ export function TopBar() {
       <p className="text-lg font-bold tracking-tight">{APP_NAME}</p>
       <div className="flex">
         <ThemeToggle />
-        <button type="button" aria-label="Más secciones" onClick={() => dialog.current?.showModal()}
+        <button type="button" aria-label="More" onClick={() => dialog.current?.showModal()}
           className="grid size-11 place-items-center rounded-full text-ink-soft hover:bg-well">
           <Menu size={20} aria-hidden />
         </button>
       </div>
-      <dialog ref={dialog} aria-label="Más secciones" onClick={(event) => event.target === dialog.current && close()}
+      <dialog ref={dialog} aria-label="More" onClick={(event) => event.target === dialog.current && close()}
         className="mt-auto mb-0 max-h-[85dvh] w-full max-w-none rounded-t-3xl bg-sheet text-ink backdrop:bg-black/40">
         <div className="px-3 pt-3 pb-8">
           <div className="flex items-center justify-between pl-3">
-            <p className="font-semibold">Más secciones</p>
-            <button type="button" aria-label="Cerrar" onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-well">
+            <p className="font-semibold">More</p>
+            <button type="button" aria-label="Close" onClick={close} className="grid size-11 place-items-center rounded-full hover:bg-well">
               <X size={20} aria-hidden />
             </button>
           </div>
-          <nav aria-label="Más secciones">
+          <nav aria-label="More">
             {MORE_SECTIONS.map((section) => (
               <Link key={section.slug} href={hrefFor(section)} onClick={close} className="flex min-h-12 items-center gap-3 rounded-xl px-3 hover:bg-well">
                 <section.icon size={20} className="text-accent" aria-hidden />
@@ -71,8 +70,9 @@ export function TopBar() {
               </Link>
             ))}
           </nav>
-          <h2 className="mt-4 px-3 pb-1 text-sm font-semibold">Calendarios</h2>
-          <CalendarList />
+          <div className="mt-4">
+            <CalendarList />
+          </div>
         </div>
       </dialog>
     </header>
@@ -82,7 +82,7 @@ export function TopBar() {
 export function BottomBar() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Principal"
+    <nav aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-line bg-sheet pb-[env(safe-area-inset-bottom)] lg:hidden">
       {MOBILE_SECTIONS.map((section) => {
         const active = pathname === hrefFor(section);

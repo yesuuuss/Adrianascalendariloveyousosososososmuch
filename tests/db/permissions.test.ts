@@ -126,11 +126,11 @@ describe("events", () => {
     const secret = await insert("calendars", ANA, null);
     const id = (await addEvent(ANA, secret)).rows[0].id;
     await as(ANA, "insert into event_participants (event_id, guest_name) values ($1, 'Eva')", [id]);
-    await as(ANA, "insert into event_exceptions (event_id, original_starts_at) values ($1, now())", [id]);
+    await as(ANA, "insert into event_exceptions (event_id, occurrence_on) values ($1, '2027-01-01')", [id]);
     expect((await as(LEO, "select * from event_participants")).rows).toHaveLength(0);
     expect((await as(LEO, "select * from event_exceptions")).rows).toHaveLength(0);
     await expect(
-      as(LEO, "insert into reminders (title, remind_at, event_id) values ('x', now(), $1)", [id]),
+      as(LEO, "insert into event_reminders (event_id, minutes_before) values ($1, 10)", [id]),
     ).rejects.toThrow();
   });
 

@@ -19,7 +19,7 @@ export function ThemeToggle() {
   );
 
   const Icon = isDark ? Sun : Moon;
-  const label = isDark ? "Usar modo claro" : "Usar modo oscuro";
+  const label = isDark ? "Use light mode" : "Use dark mode";
   return (
     <button type="button" onClick={() => setTheme(isDark ? "light" : "dark")} aria-label={label} title={label}
       className="grid size-11 place-items-center rounded-full text-ink-soft hover:bg-well hover:text-ink">
